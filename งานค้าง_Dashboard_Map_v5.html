@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>งานค้าง Dashboard + Map · V.5</title>
+<style>
+:root{
+  --navy:#0f2342;--sky:#2d7dd2;--teal:#1a8c7c;
+  --amber:#d97706;--purple:#6d28d9;--rose:#be185d;
+  --bg:#f0f4f8;--card:#fff;--border:#e2e8f0;--muted:#64748b;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:#1e293b;font-size:13px;}
+
+/* ── HEADER */
+.hdr{background:var(--navy);padding:13px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--sky);position:sticky;top:0;z-index:999;}
+.hdr h1{font-size:15px;font-weight:700;color:#fff;}
+.hdr p{font-size:11px;color:rgba(255,255,255,.5);margin-top:2px;}
+.hdr-r{display:flex;gap:8px;align-items:center;}
+.badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:4px 12px;font-size:11px;color:#fff;font-weight:600;}
+.btn-map{background:var(--sky);color:#fff;border:none;border-radius:5px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;}
+.btn-map:hover{background:#1a6bbf;}
+
+/* ── WRAP */
+.wrap{padding:16px 24px;max-width:1400px;margin:0 auto;}
+
+/* ── KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.kpi{background:var(--card);border-radius:8px;padding:14px 16px;border-top:3px solid;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.kn{font-size:30px;font-weight:800;line-height:1;}
+.kl{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:4px;}
+.ks{font-size:10px;color:#a0aec0;margin-top:2px;}
+.k1{border-color:var(--navy);}.k1 .kn{color:var(--navy);}
+.k2{border-color:var(--sky);}.k2 .kn{color:var(--sky);}
+.k3{border-color:var(--amber);}.k3 .kn{color:var(--amber);}
+.k4{border-color:var(--teal);}.k4 .kn{color:var(--teal);}
+.k5{border-color:var(--purple);}.k5 .kn{color:var(--purple);}
+
+/* ── MAP PANEL */
+.map-panel{display:none;background:var(--card);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);margin-bottom:14px;overflow:hidden;}
+.map-panel.show{display:flex;flex-direction:column;}
+.map-hdr{background:var(--navy);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;flex-shrink:0;}
+.map-hdr h3{font-size:12px;font-weight:700;}
+.leg-row{display:flex;gap:10px;flex-wrap:wrap;}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:rgba(255,255,255,.8);}
+.ld{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* SVG map container */
+.map-svg-wrap{position:relative;background:#d4e9f5;flex:1;}
+#svgMap{width:100%;height:480px;display:block;cursor:crosshair;}
+
+/* Tooltip */
+.mtt{
+  position:absolute;background:var(--navy);color:#fff;border-radius:8px;
+  padding:10px 14px;font-size:11px;pointer-events:none;
+  display:none;z-index:20;min-width:210px;max-width:260px;
+  box-shadow:0 4px 20px rgba(0,0,0,.35);
+  border:1px solid rgba(255,255,255,.1);
+}
+.mtt.show{display:block;}
+.mtt-title{font-size:13px;font-weight:700;color:#93c5fd;margin-bottom:6px;}
+.mtt-row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px;}
+.mtt-row:last-of-type{border:none;}
+.mtt-lbl{color:rgba(255,255,255,.55);}
+.mtt-val{font-weight:700;text-align:right;}
+.mtt-desc{font-size:10px;color:rgba(255,255,255,.5);margin-top:5px;line-height:1.4;}
+.mtt-btn{display:block;margin-top:8px;background:var(--teal);color:#fff;text-align:center;padding:7px;border-radius:5px;text-decoration:none;font-size:12px;font-weight:700;}
+.mtt-btn:hover{background:#166254;}
+
+.map-hint{text-align:center;padding:7px;font-size:11px;color:var(--muted);background:#f8fafc;border-top:1px solid var(--border);flex-shrink:0;}
+
+/* ── PROVINCE GRID */
+.sec{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border);}
+.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.pc{background:var(--card);border-radius:8px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);border-left:4px solid;}
+.pc h3{font-size:13px;font-weight:700;margin-bottom:7px;}
+.pr{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #f8fafc;font-size:11.5px;}
+.pr:last-of-type{border:none;}
+.pr .lb{color:var(--muted);}.pr .vl{font-weight:700;}
+.pp{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.pill{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.pb{background:#dbeafe;color:#1e40af;}
+.pg2{background:#dcfce7;color:#166534;}
+.pf{background:#fef9c3;color:#854d0e;}
+.pe{background:#ede9fe;color:#5b21b6;}
+.pt2{background:#fee2e2;color:#991b1b;}
+
+/* ── TABLE */
+.tc{background:var(--card);border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.th2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+.th2 h3{font-size:13px;font-weight:700;}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;}
+.tab{padding:4px 9px;border-radius:4px;border:1px solid var(--border);font-size:11px;cursor:pointer;background:#fff;color:var(--muted);font-weight:600;font-family:inherit;}
+.tab.active,.tab:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:#f8fafc;color:var(--muted);padding:7px 9px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--border);}
+tbody tr{border-bottom:1px solid #f8fafc;transition:.1s;}
+tbody tr:hover{background:#f0f9ff;}
+td{padding:7px 9px;vertical-align:middle;}
+.mono{font-family:monospace;font-weight:700;color:var(--sky);font-size:12px;}
+.op-t{background:var(--navy);color:#fff;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:700;}
+.op-d{background:#f97316;color:#fff;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:700;}
+.bk{background:#ede9fe;color:#5b21b6;border-radius:3px;padding:2px 6px;font-weight:800;font-size:11px;}
+.ptag{color:#fff;border-radius:3px;padding:2px 6px;font-size:10px;font-weight:700;display:inline-block;}
+.nav-a{display:inline-flex;align-items:center;gap:3px;background:var(--teal);color:#fff;text-decoration:none;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;}
+.nav-a:hover{background:#166254;}
+.nav-x{display:inline-flex;align-items:center;background:#94a3b8;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:700;}
+
+.footer{text-align:center;padding:12px;color:#94a3b8;font-size:11px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>📋 งานค้าง Dashboard + Map — ภาคเหนือ 9 จังหวัด</h1>
+    <p>งานที่เบิกรายเดือนแล้ว แต่ยังไม่ได้เข้าทำการแก้ไข · BB-Tec / PS</p>
+  </div>
+  <div class="hdr-r">
+    <div class="badge">📅 พ.ค. 2026 · V.5</div>
+    <button class="btn-map" id="mapBtn" onclick="toggleMap()">🗺️ แสดง Map</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- KPI -->
+<div class="kpi-row">
+  <div class="kpi k1"><div class="kn">63</div><div class="kl">Total Sites</div><div class="ks">9 จังหวัด</div></div>
+  <div class="kpi k2"><div class="kn">33</div><div class="kl">01 Plan (PS)</div><div class="ks">รอดำเนินการ</div></div>
+  <div class="kpi k3"><div class="kn">30</div><div class="kl">02 Start (BBtec)</div><div class="ks">กำลังดำเนินการ</div></div>
+  <div class="kpi k4"><div class="kn">2</div><div class="kl">03 Complete</div><div class="ks">เสร็จสิ้น</div></div>
+  <div class="kpi k5"><div class="kn">70</div><div class="kl">Battery Banks</div><div class="ks">รวมที่ต้องใช้</div></div>
+</div>
+
+<!-- MAP -->
+<div class="map-panel" id="mapPanel">
+  <div class="map-hdr">
+    <h3>🗺️ แผนที่ Sites งานค้าง — ภาคเหนือ (คลิก Marker → ดูรายละเอียด + นำทาง)</h3>
+    <div class="leg-row">
+      <div class="leg"><div class="ld" style="background:#3b82f6"></div>Battery</div>
+      <div class="leg"><div class="ld" style="background:#22c55e"></div>Ground</div>
+      <div class="leg"><div class="ld" style="background:#f59e0b"></div>Fence/อื่นๆ</div>
+      <div class="leg"><div class="ld" style="background:#ef4444"></div>Electric/Temp</div>
+    </div>
+  </div>
+  <div class="map-svg-wrap" id="mapWrap">
+    <svg id="svgMap" viewBox="0 0 800 480" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="mtt" id="mtt">
+      <div class="mtt-title" id="mtt-title"></div>
+      <div id="mtt-body"></div>
+      <div class="mtt-desc" id="mtt-desc"></div>
+      <a class="mtt-btn" id="mtt-nav" href="#" target="_blank">🧭 เปิดใน Google Maps (นำทาง)</a>
+    </div>
+  </div>
+  <div class="map-hint">📍 คลิก marker บนแผนที่ → ดูรายละเอียดและนำทาง &nbsp;|&nbsp; ปุ่ม 🧭 ในตารางด้านล่างเปิด Google Maps ได้เลย</div>
+</div>
+
+<!-- PROVINCE GRID -->
+<div class="sec">สรุปแยกจังหวัด</div>
+<div class="pg">
+  <div class="pc" style="border-color:#2d7dd2"><h3 style="color:#2d7dd2">📍 เชียงใหม่ 1</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">18</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">25</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">7</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">11</span></div>
+    <div class="pp"><span class="pill pb">Battery ×13</span><span class="pill pg2">Ground ×5</span></div>
+  </div>
+  <div class="pc" style="border-color:#d97706"><h3 style="color:#d97706">📍 น่าน</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">14</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">20</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">10</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">4</span></div>
+    <div class="pp"><span class="pill pb">Battery ×10</span><span class="pill pg2">Ground ×4</span></div>
+  </div>
+  <div class="pc" style="border-color:#1d4e8f"><h3 style="color:#1d4e8f">📍 เชียงราย</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">9</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">6</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">3</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">6</span></div>
+    <div class="pp"><span class="pill pb">Battery ×4</span><span class="pill pg2">Ground ×5</span></div>
+  </div>
+  <div class="pc" style="border-color:#6d28d9"><h3 style="color:#6d28d9">📍 แพร่</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">7</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">1</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">2</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">5</span></div>
+    <div class="pp"><span class="pill pb">Battery ×1</span><span class="pill pg2">Ground ×5</span><span class="pill pf">Fence ×1</span></div>
+  </div>
+  <div class="pc" style="border-color:#be185d"><h3 style="color:#be185d">📍 แม่ฮ่องสอน</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">4</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">7</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">3</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">1</span></div>
+    <div class="pp"><span class="pill pb">Battery ×4</span></div>
+  </div>
+  <div class="pc" style="border-color:#dd6b20"><h3 style="color:#dd6b20">📍 พะเยา</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">4</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">2</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">2</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">2</span></div>
+    <div class="pp"><span class="pill pb">Battery ×1</span><span class="pill pg2">Ground ×2</span><span class="pill pt2">High Temp ×1</span></div>
+  </div>
+  <div class="pc" style="border-color:#1a8c7c"><h3 style="color:#1a8c7c">📍 ลำปาง</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">3</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">4</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">3</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">—</span></div>
+    <div class="pp"><span class="pill pb">Battery ×2</span><span class="pill pe">Electric Pole ×1</span></div>
+  </div>
+  <div class="pc" style="border-color:#c05621"><h3 style="color:#c05621">📍 ลำพูน</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">2</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#6d28d9">5</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">2</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">—</span></div>
+    <div class="pp"><span class="pill pb">Battery ×2</span></div>
+  </div>
+  <div class="pc" style="border-color:#2f855a"><h3 style="color:#2f855a">📍 เชียงใหม่ 2</h3>
+    <div class="pr"><span class="lb">Total Sites</span><span class="vl">2</span></div>
+    <div class="pr"><span class="lb">Battery Banks</span><span class="vl" style="color:#94a3b8">—</span></div>
+    <div class="pr"><span class="lb">01 Plan</span><span class="vl">1</span></div>
+    <div class="pr"><span class="lb">02 Start</span><span class="vl">1</span></div>
+    <div class="pp"><span class="pill pg2">Ground ×2</span></div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="tc">
+  <div class="th2">
+    <h3>📋 รายละเอียด Sites ทั้งหมด</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="ft('all',this)">ทั้งหมด (63)</button>
+      <button class="tab" onclick="ft('เชียงราย',this)">เชียงราย</button>
+      <button class="tab" onclick="ft('เชียงใหม่1',this)">เชียงใหม่1</button>
+      <button class="tab" onclick="ft('เชียงใหม่2',this)">เชียงใหม่2</button>
+      <button class="tab" onclick="ft('น่าน',this)">น่าน</button>
+      <button class="tab" onclick="ft('พะเยา',this)">พะเยา</button>
+      <button class="tab" onclick="ft('แพร่',this)">แพร่</button>
+      <button class="tab" onclick="ft('แม่ฮ่องสอน',this)">แม่ฮ่องสอน</button>
+      <button class="tab" onclick="ft('ลำปาง',this)">ลำปาง</button>
+      <button class="tab" onclick="ft('ลำพูน',this)">ลำพูน</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>#</th><th>จังหวัด</th><th>Site Code</th><th>Operator</th>
+        <th>ประเภทงาน</th><th>รายละเอียด</th><th>Banks</th><th>ตำบล / อำเภอ</th><th>นำทาง</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<div class="footer">BB-Tec / PS · งานค้าง Tracking · พ.ค. 2026 · V.5 · SVG Map</div>
+
+<script>
+// ══ DATA ══════════════════════════════════════════════════════
+var PCOL = {'เชียงราย':'#1d4e8f','เชียงใหม่1':'#2d7dd2','เชียงใหม่2':'#2f855a','น่าน':'#d97706','พะเยา':'#dd6b20','แพร่':'#6d28d9','แม่ฮ่องสอน':'#be185d','ลำปาง':'#1a8c7c','ลำพูน':'#c05621'};
+var TICON = {Battery:'🔋',Ground:'🌱',Fence:'🚧','Electric Pole':'⚡','High Temp':'🌡️'};
+var TPILL = {Battery:'pb',Ground:'pg2',Fence:'pf','Electric Pole':'pe','High Temp':'pt2'};
+var TCOL  = {Battery:'#3b82f6',Ground:'#22c55e',Fence:'#f59e0b','Electric Pole':'#ef4444','High Temp':'#ef4444'};
+
+var SITES = [
+  {p:'เชียงราย',s:'CRI1812',o:'True',t:'Battery',d:'เปลี่ยน Battery แก้ไขปัญหา Chronic T_CRI1812',b:1,tb:'วาวี',a:'แม่สรวย',lat:19.548,lng:99.744},
+  {p:'เชียงราย',s:'CRI0191',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / D_CRI0191 1 bank',b:1,tb:'จอมสวรรค์',a:'แม่จัน',lat:20.148,lng:99.868},
+  {p:'เชียงราย',s:'CRI6212',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / T_CRI6212 1 bank',b:1,tb:'ธารทอง',a:'พาน',lat:19.131,lng:99.533},
+  {p:'เชียงราย',s:'CRI0410',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery D_CRI0410 lithium 100A 3 bank',b:3,tb:'ม่วงคำ',a:'พาน',lat:19.118,lng:99.531},
+  {p:'เชียงราย',s:'CRI6278',o:'True',t:'Ground',d:'Repair Grounding System T_CRI6278',b:'-',tb:'ครึ่ง',a:'เชียงของ',lat:20.175,lng:100.408},
+  {p:'เชียงราย',s:'CRI6729',o:'True',t:'Ground',d:'Repair Grounding System T_CRI6729',b:'-',tb:'ห้วยสัก',a:'เมืองเชียงราย',lat:19.908,lng:99.841},
+  {p:'เชียงราย',s:'CRI1813',o:'True',t:'Ground',d:'Repair Grounding System T_CRI1813',b:'-',tb:'รอบเวียง',a:'เมืองเชียงราย',lat:19.922,lng:99.832},
+  {p:'เชียงราย',s:'CRI7680',o:'True',t:'Ground',d:'Repair Grounding System T_CRI7680',b:'-',tb:'ห้วยไคร้',a:'แม่สาย',lat:20.431,lng:99.878},
+  {p:'เชียงราย',s:'CRI8503',o:'True',t:'Ground',d:'Repair Grounding System T_CRI8503',b:'-',tb:'รอบเวียง',a:'เมืองเชียงราย',lat:19.935,lng:99.845},
+  {p:'เชียงใหม่1',s:'CMI8798',o:'True',t:'Battery',d:'Replace/Add Battery T_CMI8798 Urgent',b:1,tb:'ปงตำ',a:'ไชยปราการ',lat:19.888,lng:99.183},
+  {p:'เชียงใหม่1',s:'CMI7873',o:'True',t:'Battery',d:'เปลี่ยน Battery Chronic T_CMI7873',b:1,tb:'แม่ศึก',a:'แม่แจ่ม',lat:18.483,lng:98.261},
+  {p:'เชียงใหม่1',s:'CMI01047GO0',o:'True',t:'Battery',d:'เปลี่ยน Battery Chronic T_CMI01047GO0',b:1,tb:'สวนดอก',a:'เมืองเชียงใหม่',lat:18.788,lng:98.970},
+  {p:'เชียงใหม่1',s:'CMI7580',o:'True',t:'Battery',d:'เปลี่ยน Battery เร่งด่วน Lot#1 Site_CMI7580',b:1,tb:'กื้ดช้าง',a:'แม่แตง',lat:19.222,lng:98.868},
+  {p:'เชียงใหม่1',s:'CMI0065',o:'True',t:'Battery',d:'เปลี่ยน Battery เร่งด่วน Lot#1 Site_CMI0065',b:1,tb:'สุเทพ',a:'เมืองเชียงใหม่',lat:18.800,lng:98.950},
+  {p:'เชียงใหม่1',s:'CMI8034',o:'True',t:'Battery',d:'เปลี่ยนแบตเตอรี่ CMI8034 4 bank',b:4,tb:'เปียงหลวง',a:'เวียงแหง',lat:19.620,lng:98.694},
+  {p:'เชียงใหม่1',s:'CMI6840',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 4 bank',b:4,tb:'เขาแม่ราก',a:'แม่แตง',lat:19.100,lng:98.800},
+  {p:'เชียงใหม่1',s:'CMI1924',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank Site Down',b:2,tb:'แม่คะ',a:'ฝาง',lat:19.921,lng:99.111},
+  {p:'เชียงใหม่1',s:'CMIA220',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank Site Down',b:2,tb:'แม่ตื่น',a:'อมก๋อย',lat:17.810,lng:98.320},
+  {p:'เชียงใหม่1',s:'CMI6271',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 1 bank',b:1,tb:'มะขามหลวง',a:'สันป่าตอง',lat:18.492,lng:98.900},
+  {p:'เชียงใหม่1',s:'CMIC027',o:'True',t:'Battery',d:'เปลี่ยน Battery Week12 1 bank',b:1,tb:'ทุ่งต้อม',a:'สันป่าตอง',lat:18.480,lng:98.920},
+  {p:'เชียงใหม่1',s:'CMI8530',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank',b:2,tb:'บ้านแหวน',a:'หางดง',lat:18.658,lng:98.932},
+  {p:'เชียงใหม่1',s:'CMI1606',o:'True',t:'Battery',d:'Add Battery ทดแทนของเดิมหาย 4 bank',b:4,tb:'หนองจ๊อม',a:'สันทราย',lat:18.875,lng:99.018},
+  {p:'เชียงใหม่1',s:'CMI8742',o:'True',t:'Ground',d:'Repair Grounding System D_CMI8742',b:'-',tb:'เชิงดอย',a:'ดอยสะเก็ด',lat:18.878,lng:99.118},
+  {p:'เชียงใหม่1',s:'CMI6998',o:'True',t:'Ground',d:'Repair Grounding System T_CMI6998',b:'-',tb:'แม่เหียะ',a:'เมืองเชียงใหม่',lat:18.752,lng:98.958},
+  {p:'เชียงใหม่1',s:'CMIA158',o:'True',t:'Ground',d:'Repair Grounding System T_CMIA158',b:'-',tb:'ฟ้าฮ่าม',a:'เมืองเชียงใหม่',lat:18.812,lng:99.001},
+  {p:'เชียงใหม่1',s:'CMI6443',o:'True',t:'Ground',d:'Repair Grounding System T_CMI6443',b:'-',tb:'สันนาเม็ง',a:'สันทราย',lat:18.898,lng:99.034},
+  {p:'เชียงใหม่1',s:'CMI7628',o:'True',t:'Ground',d:'Repair Grounding System T_CMI7628',b:'-',tb:'ม่อนจอง',a:'อมก๋อย',lat:17.908,lng:98.378},
+  {p:'เชียงใหม่2',s:'CMI6617',o:'True',t:'Ground',d:'Repair Grounding System T_CMI6617',b:'-',tb:'ดอยแก้ว',a:'จอมทอง',lat:18.428,lng:98.671},
+  {p:'เชียงใหม่2',s:'CMI7915',o:'True',t:'Ground',d:'Repair Grounding System T_CMI7915',b:'-',tb:'แม่วิน',a:'แม่วาง',lat:18.448,lng:98.671},
+  {p:'น่าน',s:'NAN0001',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery lithium 100A 3 bank',b:3,tb:'ในเวียง',a:'เมืองน่าน',lat:18.776,lng:100.779},
+  {p:'น่าน',s:'NAN7611',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank',b:2,tb:'นาทะนุง',a:'นาหมื่น',lat:18.183,lng:100.998},
+  {p:'น่าน',s:'NAN6510',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank',b:2,tb:'บ่อแก้ว',a:'นาหมื่น',lat:18.191,lng:100.988},
+  {p:'น่าน',s:'NAN6802',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 3 bank',b:3,tb:'นาทะนุง',a:'นาหมื่น',lat:18.200,lng:101.005},
+  {p:'น่าน',s:'NAN0137',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 1 bank',b:1,tb:'ศิลาแลง',a:'ปัว',lat:19.181,lng:100.903},
+  {p:'น่าน',s:'NAN1710',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 1 bank',b:1,tb:'ในเวียง',a:'เมืองน่าน',lat:18.785,lng:100.785},
+  {p:'น่าน',s:'NAN0024',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 2 bank',b:2,tb:'น้ำปั้ว',a:'เวียงสา',lat:18.540,lng:100.778},
+  {p:'น่าน',s:'NAN7184',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 2 bank',b:2,tb:'บ่อ',a:'เมืองน่าน',lat:18.790,lng:100.802},
+  {p:'น่าน',s:'NAN8017',o:'True',t:'Battery',d:'เปลี่ยน Battery lot1 W14 / 1 bank',b:1,tb:'ห้วยโก๋น',a:'เฉลิมพระเกียรติ',lat:19.498,lng:101.064},
+  {p:'น่าน',s:'NAN6966',o:'True',t:'Battery',d:'เปลี่ยน Battery lot1 W14 / 3 bank',b:3,tb:'งอบ',a:'ทุ่งช้าง',lat:19.442,lng:100.868},
+  {p:'น่าน',s:'NAN0169',o:'DTAC',t:'Ground',d:'Repair Grounding System D_NAN0169',b:'-',tb:'วรนคร',a:'ปัว',lat:19.163,lng:100.887},
+  {p:'น่าน',s:'NAN0098',o:'DTAC',t:'Ground',d:'Repair Grounding System D_NAN0098',b:'-',tb:'กลางเวียง',a:'เวียงสา',lat:18.568,lng:100.756},
+  {p:'น่าน',s:'NAN8805',o:'True',t:'Ground',d:'Repair Grounding System T_NAN8805',b:'-',tb:'ป่าคาหลวง',a:'บ้านหลวง',lat:18.628,lng:100.778},
+  {p:'น่าน',s:'NAN6807',o:'True',t:'Ground',d:'Repair Grounding System T_NAN6807',b:'-',tb:'พงษ์',a:'สันติสุข',lat:19.068,lng:100.791},
+  {p:'พะเยา',s:'PYO0140',o:'DTAC',t:'Ground',d:'Repair Grounding System D_PYO0140',b:'-',tb:'ห้วยยางขาม',a:'จุน',lat:19.392,lng:100.248},
+  {p:'พะเยา',s:'PYO7271',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 2 bank',b:2,tb:'แม่กา',a:'เมืองพะเยา',lat:19.148,lng:99.902},
+  {p:'พะเยา',s:'PYO3107',o:'True',t:'High Temp',d:'ซ่อม Bord Air CDU1 เสีย T_PYO3107',b:'-',tb:'บ้านต๊ำ',a:'เมืองพะเยา',lat:19.178,lng:99.921},
+  {p:'แพร่',s:'PHE7195',o:'True',t:'Fence',d:'งานซ่อมรั้วชำรุด T_PHE7195',b:'-',tb:'ป่าแดง',a:'เมืองแพร่',lat:18.148,lng:100.128},
+  {p:'แพร่',s:'PHE6730',o:'True',t:'Ground',d:'Repair Grounding System T_PHE6730',b:'-',tb:'แม่ทราย',a:'ร้องกวาง',lat:18.331,lng:100.198},
+  {p:'แพร่',s:'PHE6736',o:'True',t:'Ground',d:'Repair Grounding System T_PHE6736',b:'-',tb:'เตาปูน',a:'สอง',lat:18.498,lng:100.428},
+  {p:'แพร่',s:'PHE1149',o:'True',t:'Ground',d:'Repair Grounding System T_PHE1149',b:'-',tb:'เด่นชัย',a:'เด่นชัย',lat:17.978,lng:100.048},
+  {p:'แพร่',s:'PHE6740',o:'True',t:'Ground',d:'Repair Grounding System T_PHE6740',b:'-',tb:'ช่อแฮ',a:'เมืองแพร่',lat:18.138,lng:100.218},
+  {p:'แพร่',s:'PHE8537',o:'True',t:'Ground',d:'Repair Grounding System T_PHE8537',b:'-',tb:'วังหงส์',a:'เมืองแพร่',lat:18.121,lng:100.188},
+  {p:'แพร่',s:'PHE8558',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 1 bank',b:1,tb:'วังชิ้น',a:'วังชิ้น',lat:17.871,lng:99.878},
+  {p:'แม่ฮ่องสอน',s:'MHS6828',o:'True',t:'Battery',d:'Replace/Add Battery T_MHS6828',b:1,tb:'ปางมะผ้า',a:'ปางมะผ้า',lat:19.548,lng:98.298},
+  {p:'แม่ฮ่องสอน',s:'MHS7112',o:'True',t:'Battery',d:'เปลี่ยน Battery lithium 100A 2 bank',b:2,tb:'โป่งสา',a:'ปาย',lat:19.362,lng:98.451},
+  {p:'แม่ฮ่องสอน',s:'MHS6404',o:'True',t:'Battery',d:'เปลี่ยน Battery Route cell down 2 bank',b:2,tb:'เวียงเหนือ',a:'ปาย',lat:19.368,lng:98.438},
+  {p:'แม่ฮ่องสอน',s:'MHS6216',o:'True',t:'Battery',d:'เปลี่ยน Battery Site Down Chronic 2 bank',b:2,tb:'แม่เงา',a:'ขุนยวม',lat:18.781,lng:97.988},
+  {p:'ลำปาง',s:'LPG6742',o:'True',t:'Electric Pole',d:'ปรับตั้งและย้ายเสาไฟฟ้า 2 ต้น',b:'-',tb:'ร่องเคาะ',a:'วังเหนือ',lat:18.971,lng:99.558},
+  {p:'ลำปาง',s:'LPG6759',o:'True',t:'Battery',d:'เปลี่ยน Battery lot W11 / 2 bank',b:2,tb:'หัวเสือ',a:'แม่ทะ',lat:18.238,lng:99.318},
+  {p:'ลำปาง',s:'LPG6755',o:'True',t:'Battery',d:'เปลี่ยน Battery lot2 W11 / 2 bank',b:2,tb:'บ้านสา',a:'แจ้ห่ม',lat:18.898,lng:99.448},
+  {p:'ลำพูน',s:'LPN1794',o:'True',t:'Battery',d:'เปลี่ยน Battery lot1 W14 / 1 bank',b:1,tb:'ไม่พบ location',a:'—',lat:null,lng:null},
+  {p:'ลำพูน',s:'LPN0167',o:'DTAC',t:'Battery',d:'เปลี่ยน Battery lithium 100A 4 bank',b:4,tb:'ศรีบัวบาน',a:'เมืองลำพูน',lat:18.578,lng:99.028}
+];
+
+// ══ SVG MAP ═══════════════════════════════════════════════════
+// Bounding box for Northern Thailand (viewBox 0 0 800 480)
+var VW=800, VH=480;
+var LAT_MAX=20.65, LAT_MIN=17.45, LNG_MIN=97.40, LNG_MAX=101.40;
+var PAD=30;
+
+function lngToX(lng){ return PAD + (lng-LNG_MIN)/(LNG_MAX-LNG_MIN)*(VW-PAD*2); }
+function latToY(lat){ return PAD + (LAT_MAX-lat)/(LAT_MAX-LAT_MIN)*(VH-PAD*2); }
+
+// Province boundary approximate polygons (simplified outlines)
+var PROVS = [
+  {name:'เชียงราย',col:'#1d4e8f',pts:[[99.20,20.55],[100.10,20.60],[100.50,20.35],[101.15,20.22],[101.20,19.82],[100.72,19.60],[100.10,19.52],[99.65,19.55],[99.12,19.82],[98.98,20.12],[99.20,20.55]]},
+  {name:'เชียงใหม่',col:'#2d7dd2',pts:[[97.50,19.75],[98.00,20.05],[98.55,20.10],[98.98,20.12],[99.12,19.82],[99.65,19.55],[99.55,18.95],[99.45,18.20],[99.10,17.85],[98.50,17.55],[97.92,17.72],[97.62,18.22],[97.50,18.80],[97.50,19.75]]},
+  {name:'แม่ฮ่องสอน',col:'#be185d',pts:[[97.40,19.75],[97.50,19.75],[97.50,18.80],[97.62,18.22],[97.92,17.72],[98.30,17.55],[98.00,17.45],[97.45,17.80],[97.40,18.40],[97.40,19.75]]},
+  {name:'ลำพูน',col:'#c05621',pts:[[98.50,18.80],[99.10,18.85],[99.45,18.20],[99.10,17.85],[98.70,17.80],[98.50,18.20],[98.50,18.80]]},
+  {name:'ลำปาง',col:'#1a8c7c',pts:[[99.10,18.85],[99.45,18.20],[99.55,18.95],[99.65,19.55],[100.10,19.52],[100.30,19.10],[100.10,18.68],[99.72,18.40],[99.45,18.20],[99.10,18.85]]},
+  {name:'พะเยา',col:'#dd6b20',pts:[[99.65,19.55],[100.10,19.52],[100.72,19.60],[100.60,19.20],[100.30,19.10],[100.10,18.68],[99.72,18.40],[99.55,18.95],[99.65,19.55]]},
+  {name:'น่าน',col:'#d97706',pts:[[100.72,19.60],[101.20,19.82],[101.15,20.22],[101.40,19.80],[101.35,18.90],[101.15,18.15],[100.85,17.90],[100.50,17.95],[100.20,18.30],[100.10,18.68],[100.30,19.10],[100.60,19.20],[100.72,19.60]]},
+  {name:'แพร่',col:'#6d28d9',pts:[[99.72,18.40],[100.10,18.68],[100.20,18.30],[100.50,17.95],[100.20,17.60],[99.82,17.55],[99.45,17.80],[99.10,17.85],[99.45,18.20],[99.72,18.40]]},
+];
+
+var activeMarker = null;
+var markerEls = []; // [{el, d}]
+
+function buildSVG() {
+  var svg = document.getElementById('svgMap');
+  svg.innerHTML = '';
+  var ns = 'http://www.w3.org/2000/svg';
+
+  // Defs — gradient bg
+  var defs = document.createElementNS(ns,'defs');
+  defs.innerHTML = '<linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c8e6f5"/><stop offset="100%" stop-color="#a8d4ec"/></linearGradient>'
+    + '<filter id="shadow"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-opacity="0.25"/></filter>';
+  svg.appendChild(defs);
+
+  // Background
+  var bg = document.createElementNS(ns,'rect');
+  bg.setAttribute('width','800'); bg.setAttribute('height','480');
+  bg.setAttribute('fill','url(#bgGrad)'); svg.appendChild(bg);
+
+  // Grid lines
+  for(var lat=18;lat<=20.5;lat+=0.5){
+    var y=latToY(lat);
+    var gl=document.createElementNS(ns,'line');
+    gl.setAttribute('x1',0);gl.setAttribute('y1',y);gl.setAttribute('x2',800);gl.setAttribute('y2',y);
+    gl.setAttribute('stroke','rgba(255,255,255,0.35)');gl.setAttribute('stroke-width','0.5');
+    svg.appendChild(gl);
+    var lt=document.createElementNS(ns,'text');
+    lt.setAttribute('x','2');lt.setAttribute('y',y-2);lt.setAttribute('font-size','8');
+    lt.setAttribute('fill','rgba(0,0,0,0.3)');lt.textContent=lat.toFixed(1)+'°N';
+    svg.appendChild(lt);
+  }
+  for(var lng2=98;lng2<=101;lng2+=1){
+    var x2=lngToX(lng2);
+    var gl2=document.createElementNS(ns,'line');
+    gl2.setAttribute('x1',x2);gl2.setAttribute('y1',0);gl2.setAttribute('x2',x2);gl2.setAttribute('y2',480);
+    gl2.setAttribute('stroke','rgba(255,255,255,0.35)');gl2.setAttribute('stroke-width','0.5');
+    svg.appendChild(gl2);
+    var lt2=document.createElementNS(ns,'text');
+    lt2.setAttribute('x',x2+2);lt2.setAttribute('y','12');lt2.setAttribute('font-size','8');
+    lt2.setAttribute('fill','rgba(0,0,0,0.3)');lt2.textContent=lng2+'°E';
+    svg.appendChild(lt2);
+  }
+
+  // Province polygons
+  PROVS.forEach(function(pv){
+    var pts = pv.pts.map(function(c){return lngToX(c[0])+','+latToY(c[1]);}).join(' ');
+    var poly = document.createElementNS(ns,'polygon');
+    poly.setAttribute('points',pts);
+    poly.setAttribute('fill',pv.col);
+    poly.setAttribute('fill-opacity','0.18');
+    poly.setAttribute('stroke',pv.col);
+    poly.setAttribute('stroke-width','1.5');
+    poly.setAttribute('stroke-opacity','0.6');
+    svg.appendChild(poly);
+
+    // Province label at centroid
+    var cx = pv.pts.reduce(function(s,c){return s+c[0];},0)/pv.pts.length;
+    var cy = pv.pts.reduce(function(s,c){return s+c[1];},0)/pv.pts.length;
+    var lbl = document.createElementNS(ns,'text');
+    lbl.setAttribute('x',lngToX(cx)); lbl.setAttribute('y',latToY(cy));
+    lbl.setAttribute('text-anchor','middle'); lbl.setAttribute('dominant-baseline','middle');
+    lbl.setAttribute('font-size','10'); lbl.setAttribute('font-weight','700');
+    lbl.setAttribute('fill',pv.col); lbl.setAttribute('fill-opacity','0.85');
+    lbl.setAttribute('pointer-events','none');
+    lbl.textContent = pv.name;
+    svg.appendChild(lbl);
+  });
+
+  // Markers
+  markerEls = [];
+  SITES.forEach(function(d){
+    if(d.lat===null) return;
+    var mx = lngToX(d.lng);
+    var my = latToY(d.lat);
+    var col = TCOL[d.t] || '#94a3b8';
+
+    var g = document.createElementNS(ns,'g');
+    g.setAttribute('cursor','pointer');
+    g.setAttribute('filter','url(#shadow)');
+
+    // Outer ring (hover effect)
+    var ring = document.createElementNS(ns,'circle');
+    ring.setAttribute('cx',mx); ring.setAttribute('cy',my); ring.setAttribute('r','10');
+    ring.setAttribute('fill',col); ring.setAttribute('fill-opacity','0');
+    ring.setAttribute('stroke',col); ring.setAttribute('stroke-width','0');
+    ring.classList.add('mring');
+    g.appendChild(ring);
+
+    // Main circle
+    var c = document.createElementNS(ns,'circle');
+    c.setAttribute('cx',mx); c.setAttribute('cy',my); c.setAttribute('r','7');
+    c.setAttribute('fill',col); c.setAttribute('stroke','white'); c.setAttribute('stroke-width','1.5');
+    g.appendChild(c);
+
+    // Inner dot
+    var dot = document.createElementNS(ns,'circle');
+    dot.setAttribute('cx',mx); dot.setAttribute('cy',my); dot.setAttribute('r','2.5');
+    dot.setAttribute('fill','white'); dot.setAttribute('fill-opacity','0.7');
+    g.appendChild(dot);
+
+    // Click handler
+    (function(site, gEl, circEl, ringEl){
+      gEl.addEventListener('click', function(e){
+        e.stopPropagation();
+        showTooltip(site, mx, my);
+        if(activeMarker){
+          activeMarker.circ.setAttribute('r','7');
+          activeMarker.ring.setAttribute('stroke-width','0');
+          activeMarker.ring.setAttribute('fill-opacity','0');
+        }
+        circEl.setAttribute('r','9');
+        ringEl.setAttribute('stroke-width','2');
+        ringEl.setAttribute('fill-opacity','0.15');
+        activeMarker = {circ:circEl, ring:ringEl};
+      });
+    })(d, g, c, ring);
+
+    svg.appendChild(g);
+    markerEls.push({el:g, d:d});
+  });
+
+  // Click on blank svg → close tooltip
+  svg.addEventListener('click', function(){
+    hideTooltip();
+    if(activeMarker){
+      activeMarker.circ.setAttribute('r','7');
+      activeMarker.ring.setAttribute('stroke-width','0');
+      activeMarker.ring.setAttribute('fill-opacity','0');
+      activeMarker = null;
+    }
+  });
+
+  // Compass
+  var compass = document.createElementNS(ns,'text');
+  compass.setAttribute('x','14'); compass.setAttribute('y','30');
+  compass.setAttribute('font-size','16'); compass.setAttribute('font-weight','800');
+  compass.setAttribute('fill','rgba(0,0,0,0.4)'); compass.textContent='N↑';
+  svg.appendChild(compass);
+}
+
+function showTooltip(d, svgX, svgY) {
+  var wrap = document.getElementById('mapWrap');
+  var svg  = document.getElementById('svgMap');
+  var tt   = document.getElementById('mtt');
+
+  // Convert SVG coords to pixel
+  var rect  = svg.getBoundingClientRect();
+  var wRect = wrap.getBoundingClientRect();
+  var scaleX = rect.width / VW;
+  var scaleY = rect.height / VH;
+  var px = svgX * scaleX;
+  var py = svgY * scaleY;
+
+  document.getElementById('mtt-title').textContent = d.s;
+  var bStr = d.b !== '-' ? d.b + ' bank' : '—';
+  document.getElementById('mtt-body').innerHTML =
+    row('จังหวัด', d.p) + row('Operator', d.o) +
+    row('ประเภทงาน', TICON[d.t]+' '+d.t) + row('Battery Banks', bStr) +
+    row('ตำบล / อำเภอ', d.tb+' / '+d.a);
+  document.getElementById('mtt-desc').textContent = d.d;
+
+  var navUrl = 'https://www.google.com/maps/dir/?api=1&destination='+d.lat+','+d.lng+'&travelmode=driving';
+  document.getElementById('mtt-nav').href = navUrl;
+
+  tt.style.display = 'block';
+  var tw = tt.offsetWidth, th = tt.offsetHeight;
+  var left = px + 14, top = py - 10;
+  if(left + tw > wrap.clientWidth - 10) left = px - tw - 14;
+  if(top + th > wrap.clientHeight - 10) top = wrap.clientHeight - th - 10;
+  if(top < 5) top = 5;
+  tt.style.left = left + 'px';
+  tt.style.top  = top  + 'px';
+  tt.classList.add('show');
+}
+function row(l,v){ return '<div class="mtt-row"><span class="mtt-lbl">'+l+'</span><span class="mtt-val">'+v+'</span></div>'; }
+function hideTooltip(){ document.getElementById('mtt').classList.remove('show'); }
+
+// ══ MAP TOGGLE ═══════════
+var mapReady = false;
+function toggleMap(){
+  var panel = document.getElementById('mapPanel');
+  var btn   = document.getElementById('mapBtn');
+  var isShow = panel.classList.toggle('show');
+  btn.textContent = isShow ? '🗺️ ซ่อน Map' : '🗺️ แสดง Map';
+  if(isShow && !mapReady){ buildSVG(); mapReady=true; }
+}
+
+// ══ TABLE ════════════════
+function render(filter){
+  var rows = filter==='all' ? SITES : SITES.filter(function(d){return d.p===filter;});
+  var html = '';
+  rows.forEach(function(d,i){
+    var hasCoord = d.lat!==null;
+    var navEl = hasCoord
+      ? '<a href="https://www.google.com/maps/dir/?api=1&destination='+d.lat+','+d.lng+'&travelmode=driving" target="_blank" class="nav-a">🧭 นำทาง</a>'
+      : '<span class="nav-x">📍 ไม่มีพิกัด</span>';
+    html += '<tr>'
+      +'<td style="color:#cbd5e0;font-size:11px">'+(i+1)+'</td>'
+      +'<td><span class="ptag" style="background:'+PCOL[d.p]+'">'+d.p+'</span></td>'
+      +'<td><span class="mono">'+d.s+'</span></td>'
+      +'<td><span class="'+(d.o==='DTAC'?'op-d':'op-t')+'">'+d.o+'</span></td>'
+      +'<td><span class="pill '+TPILL[d.t]+'">'+TICON[d.t]+' '+d.t+'</span></td>'
+      +'<td style="font-size:11px;color:#4a5568;max-width:250px">'+d.d+'</td>'
+      +'<td style="text-align:center">'+(d.b!=='-'?'<span class="bk">'+d.b+'</span>':'<span style="color:#e2e8f0">—</span>')+'</td>'
+      +'<td style="font-size:11px;color:#718096">'+d.tb+' / '+d.a+'</td>'
+      +'<td>'+navEl+'</td>'
+      +'</tr>';
+  });
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function ft(f,btn){
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  render(f);
+}
+
+render('all');
+</script>
+</body>
+</html>
